@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ledger Pilot – Mini Financial Model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4efe4;--card:#fffdf7;--ink:#1c2826;--mut:#6a716e;--line:#dcd3bf;--acc:#0e5a4b;--accfg:#fff;--bad:#a8231b;--badbg:#fbe5e1;--ok:#17703a;--okbg:#e0f2e6;--warn:#7d5200;--warnbg:#fdf0cc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#141a19;--card:#1c2423;--ink:#e8e4d8;--mut:#9aa39f;--line:#33403d;--acc:#4fc3a6;--accfg:#0b1412;--bad:#ff8f84;--badbg:#3a1f1c;--ok:#76d99a;--okbg:#18311f;--warn:#f0c15a;--warnbg:#38300f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#141a19;--card:#1c2423;--ink:#e8e4d8;--mut:#9aa39f;--line:#33403d;--acc:#4fc3a6;--accfg:#0b1412;--bad:#ff8f84;--badbg:#3a1f1c;--ok:#76d99a;--okbg:#18311f;--warn:#f0c15a;--warnbg:#38300f}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+*{box-sizing:border-box}
+.wrap{max-width:980px;margin:0 auto;padding:18px 14px 60px}
+h1{font:600 28px/1.1 Fraunces,Georgia,serif;margin:0}
+h2{font:600 19px Fraunces,Georgia,serif;margin:0 0 10px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.sub{color:var(--mut);margin:2px 0 12px;font-size:13px}
+.pill{padding:4px 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--okbg);color:var(--ok)}
+.pill.bad{background:var(--badbg);color:var(--bad)}
+nav{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:10px 0 16px;overflow-x:auto}
+nav button{background:none;border:0;padding:9px 14px;font:500 15px inherit;font-family:inherit;color:var(--mut);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}
+nav button.on{color:var(--acc);border-color:var(--acc);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:10px}
+input,select{display:block;width:100%;margin-top:3px;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:15px "IBM Plex Mono",monospace}
+select{font-family:"IBM Plex Sans",sans-serif}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 14px}
+button.b{background:var(--acc);color:var(--accfg);border:0;border-radius:7px;padding:10px 18px;font:600 15px "IBM Plex Sans",sans-serif;cursor:pointer}
+button.g{background:none;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px 12px;font:500 13px "IBM Plex Sans",sans-serif;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.msg{padding:10px 12px;border-radius:7px;margin-bottom:12px;font-weight:500}
+.msg.ok{background:var(--okbg);color:var(--ok)}.msg.err{background:var(--badbg);color:var(--bad)}.msg.warn{background:var(--warnbg);color:var(--warn)}
+.mut{color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+td.n,th.n{text-align:right;font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+tr.h td{font-weight:600;color:var(--acc);padding-top:12px;border-bottom:0}
+tr.t td{font-weight:600;border-top:1.5px solid var(--ink)}
+tr.fl td{background:var(--badbg)}
+.neg{color:var(--bad)}
+.sc{overflow-x:auto}
+.mono{font-family:"IBM Plex Mono",monospace}
+ul{margin:4px 0 0;padding-left:18px}
+.sec{display:none}.sec.on{display:block}
+</style></head><body><div class="wrap">
+<div class="top"><h1>Ledger Pilot</h1><span id="pill" class="pill"></span></div>
+<p class="sub">Pilot demo. Record transactions, and the balance sheet, income statement and cash flow update. Your entries stay in <b>your own browser</b>; other people who open this link see their own separate copy. Nothing here is real accounting advice.</p>
+<div id="flags"></div>
+<nav id="nav"></nav>
+
+<section class="sec" id="s-in">
+<div class="card"><h2>Record a transaction</h2>
+<div id="m"></div>
+<div class="grid"><label>Date<input id="dt" type="date"></label>
+<label>Transaction type<select id="ty" onchange="fields()"></select></label></div>
+<div class="grid" id="fld"></div>
+<div id="pv"></div>
+<div class="row"><button class="b" onclick="record()">Record</button><button class="g" onclick="undo()">Undo last record</button></div></div>
+<p class="sub">You enter only amounts. Each type posts all its linked entries automatically (for example a Sale posts Cash, Receivables, Revenue, COGS and Finished Goods).</p>
+</section>
+
+<section class="sec" id="s-db"><div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Database</h2>
+<div class="row"><button class="g" onclick="exportX()">Export to Excel</button><label class="g" style="margin:0;cursor:pointer">Import from Excel<input type="file" accept=".xlsx" style="display:none" onchange="importX(this)"></label><button class="g" onclick="undo()">Undo last</button></div></div>
+<p class="sub">Debits are positive, credits are negative. Each entry's lines add up to zero. Importing replaces the current data.</p>
+<div class="sc" id="db"></div></div></section>
+
+<section class="sec" id="s-rp">
+<div class="card"><div class="grid"><label>From<input id="from" type="date" onchange="per2()"></label><label>To (balance sheet is as at this date)<input id="to" type="date" onchange="per2()"></label></div></div>
+<div id="rp"></div></section>
+
+<section class="sec" id="s-su">
+<div class="card"><h2>Settings</h2>
+<label style="max-width:280px">Number format<select id="fmt" onchange="S.fmt=this.value;save();renderAll()"><option value="in">Indian (₹12,34,567)</option><option value="us">Standard (₹1,234,567)</option></select></label>
+<div class="row"><button class="g" onclick="two(this,'Load sample data (replaces current)',loadSample)">Load sample data</button><button class="g" onclick="two(this,'Erase all data',resetAll)">Erase all data</button></div></div>
+<div class="card"><h2>Categories</h2><p class="sub">Rename freely: the code is permanent, so old entries follow the new name. Untick “Active” to hide a category from drop-downs (it is never deleted).</p>
+<div class="sc" id="su"></div></div></section>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const KEY='ledgerpilot.v1';
+const CATS=[['A100','Cash & Bank','A'],['A110','Accounts Receivable','A'],['A120','Raw Materials','A'],['A130','Finished Goods','A'],['A200','Property, Plant & Equipment (cost)','A'],['A210','Accumulated Depreciation','A'],['L100','Trade Payables','L'],['L110','Accrued Expenses','L'],['L200','Loans Payable','L'],['E100',"Owner's Capital",'E'],['E110',"Owner's Drawings",'E'],['I100','Sales Revenue','I'],['I110','Other Income','I'],['X100','Cost of Goods Sold','X'],['X110','Salary Expense','X'],['X120','Utilities Expense','X'],['X130','Rent Expense','X'],['X140','Depreciation Expense','X'],['X150','Interest Expense','X'],['X160','Other Operating Expenses','X']];
+const CAT={};CATS.forEach(c=>CAT[c[0]]=c);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+function def(){return{entries:[],names:{},off:{},fmt:'in',from:'',to:''}}
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&Array.isArray(j.entries))return Object.assign(def(),j)}catch(e){}return def()}
+let S=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const nm=c=>c==='E120'?'Retained Earnings':(S.names[c]||(CAT[c]?CAT[c][1]:String(c)));
+const money=n=>{n=Math.round(n*100)/100;const s='₹'+Math.abs(n).toLocaleString(S.fmt==='in'?'en-IN':'en-US',{maximumFractionDigits:2});return n<0?'<span class="neg">('+s+')</span>':s};
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const isD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d);
+const dayBefore=d=>{const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()-1);return t.toISOString().slice(0,10)};
+const D=(c,a)=>[c,a],C=(c,a)=>[c,-a];
+const EXP=['X110','X120','X130','X160','X150','I110'].filter(c=>c[0]==='X');
+const TY={};
+[
+{k:'open',l:'Opening balance',f:[{id:'cat',l:'Category',sel:'bs'},{id:'a',l:'Amount'}],p:v=>{const k=CAT[v.cat][2];return(k==='A'&&v.cat!=='A210')?[D(v.cat,v.a),C('E100',v.a)]:[C(v.cat,v.a),D('E100',v.a)]}},
+{k:'rmc',l:'Purchase raw materials – on credit',p:v=>[D('A120',v.a),C('L100',v.a)]},
+{k:'rmh',l:'Purchase raw materials – cash',p:v=>[D('A120',v.a),C('A100',v.a)]},
+{k:'pr',l:'Purchase return (credit note)',p:v=>[D('L100',v.a),C('A120',v.a)]},
+{k:'prod',l:'Production (raw materials to finished goods)',p:v=>[D('A130',v.a),C('A120',v.a)]},
+{k:'sale',l:'Sale of finished goods',f:[{id:'cash',l:'Cash received'},{id:'cr',l:'Credit sale'},{id:'cogs',l:'Cost of goods sold'}],p:v=>[D('A100',v.cash),D('A110',v.cr),C('I100',v.cash+v.cr),D('X100',v.cogs),C('A130',v.cogs)]},
+{k:'rec',l:'Customer receipt',p:v=>[D('A100',v.a),C('A110',v.a)]},
+{k:'sp',l:'Supplier payment',p:v=>[D('L100',v.a),C('A100',v.a)]},
+{k:'ep',l:'Pay expense (cash)',f:[{id:'cat',l:'Expense',sel:'exp'},{id:'a',l:'Amount'}],p:v=>[D(v.cat,v.a),C('A100',v.a)]},
+{k:'ea',l:'Accrue expense (unpaid)',f:[{id:'cat',l:'Expense',sel:'exp'},{id:'a',l:'Amount'}],p:v=>[D(v.cat,v.a),C('L110',v.a)]},
+{k:'epa',l:'Pay accrued expense',p:v=>[D('L110',v.a),C('A100',v.a)]},
+{k:'fa',l:'Buy fixed asset (cash)',p:v=>[D('A200',v.a),C('A100',v.a)]},
+{k:'dep',l:'Depreciation',p:v=>[D('X140',v.a),C('A210',v.a)]},
+{k:'lin',l:'Loan received',p:v=>[D('A100',v.a),C('L200',v.a)]},
+{k:'lout',l:'Loan repaid',p:v=>[D('L200',v.a),C('A100',v.a)]},
+{k:'int',l:'Interest paid',p:v=>[D('X150',v.a),C('A100',v.a)]},
+{k:'cap',l:"Owner's capital introduced",p:v=>[D('A100',v.a),C('E100',v.a)]},
+{k:'dr',l:"Owner's drawings",p:v=>[D('E110',v.a),C('A100',v.a)]}
+].forEach(t=>{t.f=t.f||[{id:'a',l:'Amount'}];TY[t.k]=t});
+const opts=sel=>'<option value="">Select category…</option>'+CATS.filter(c=>!S.off[c[0]]&&(sel==='bs'?'AL'.includes(c[2]):['X110','X120','X130','X160'].includes(c[0])||(c[2]==='X'&&!['X100','X140','X150'].includes(c[0])))).map(c=>`<option value="${c[0]}">${esc(nm(c[0]))}</option>`).join('');
+
+/* ---------- calculations ---------- */
+const B=(c,to)=>S.entries.reduce((s,e)=>e.date<=to?s+e.lines.reduce((x,l)=>x+(l[0]===c?+l[1]||0:0),0):s,0);
+const P=(c,f,to)=>S.entries.reduce((s,e)=>e.date>=f&&e.date<=to?s+e.lines.reduce((x,l)=>x+(l[0]===c?+l[1]||0:0),0):s,0);
+function per(){const ds=S.entries.map(e=>e.date).filter(isD).sort();return{from:S.from||ds[0]||today(),to:S.to||ds[ds.length-1]||today()}}
+function flags(es){const f=[];let tot=0;
+ es.forEach(e=>{let s=0,ok=true;
+  if(!isD(e.date))f.push(`Entry #${e.id} has an invalid date.`);
+  e.lines.forEach(l=>{if(!CAT[l[0]]){f.push(`Entry #${e.id} uses unknown category code “${l[0]}”.`);ok=false}if(!isFinite(+l[1])){f.push(`Entry #${e.id} has a non-numeric amount.`);ok=false}else s+=+l[1]});
+  tot+=s;if(Math.abs(s)>0.005)f.push(`Entry #${e.id} does not balance (off by ${Math.round(s*100)/100}).`)});
+ const bal=c=>es.reduce((s,e)=>s+e.lines.reduce((x,l)=>x+(l[0]===c?+l[1]||0:0),0),0);
+ if(Math.abs(tot)>0.005)f.push(`Accounting equation not satisfied: Assets − (Liabilities + Equity) = ${Math.round(tot*100)/100}.`);
+ CATS.forEach(c=>{const v=bal(c[0]);if(c[2]==='A'&&c[0]!=='A210'&&v<-0.005)f.push(`${nm(c[0])} is negative.`);if(c[2]==='L'&&v>0.005)f.push(`${nm(c[0])} has a debit (negative) balance.`)});
+ return f}
+function model(){const{from,to}=per(),pre=dayBefore(from),V=c=>B(c,to);const r={};
+ let a=[{t:'h',l:'Assets'}],TA=0;['A100','A110','A120','A130','A200','A210'].forEach(c=>{const v=V(c);TA+=v;a.push({l:nm(c),v,fl:c!=='A210'&&v<-0.005})});a.push({t:'t',l:'Total assets',v:TA});
+ a.push({t:'h',l:'Liabilities'});let TL=0;['L100','L110','L200'].forEach(c=>{const v=-V(c);TL+=v;a.push({l:nm(c),v,fl:v<-0.005})});a.push({t:'t',l:'Total liabilities',v:TL});
+ a.push({t:'h',l:'Equity'});let TE=0;['E100','E110'].forEach(c=>{const v=-V(c);TE+=v;a.push({l:nm(c),v})});
+ const re=-CATS.filter(c=>'IX'.includes(c[2])).reduce((s,c)=>s+V(c[0]),0);TE+=re;a.push({l:nm('E120')+' (calculated)',v:re});a.push({t:'t',l:'Total equity',v:TE});a.push({t:'t',l:'Total liabilities + equity',v:TL+TE});
+ const chk=TA-(TL+TE);a.push({t:'c',l:'Balance check: Assets − (Liabilities + Equity)',v:chk,ok:Math.abs(chk)<.005});r.bs=a;
+ const p=c=>P(c,from,to);let i=[{t:'h',l:'Revenue'}];const rv=['I100','I110'].map(c=>{const v=-p(c);i.push({l:nm(c),v});return v}).reduce((x,y)=>x+y,0);i.push({t:'t',l:'Total revenue',v:rv});
+ const cg=p('X100');i.push({l:nm('X100'),v:cg});i.push({t:'t',l:'Gross profit',v:rv-cg});i.push({t:'h',l:'Operating expenses'});let ex=0;['X110','X120','X130','X140','X150','X160'].forEach(c=>{const v=p(c);ex+=v;i.push({l:nm(c),v})});i.push({t:'t',l:'Total operating expenses',v:ex});const np=rv-cg-ex;i.push({t:'t',l:'Net profit / (loss)',v:np});r.is=i;
+ const ef=c=>-(V(c)-B(c,pre));let cf=[{t:'h',l:'Operating activities'},{l:'Net profit / (loss)',v:np},{l:'Add back: depreciation',v:ef('A210')}];let op=np+ef('A210');
+ [['A110','receivable'],['A120','raw materials'],['A130','finished goods'],['L100','trade payables'],['L110','accrued expenses']].forEach(x=>{const v=ef(x[0]);op+=v;cf.push({l:'Change in '+nm(x[0]).toLowerCase(),v})});
+ cf.push({t:'t',l:'Net cash from operating activities',v:op});cf.push({t:'h',l:'Investing activities'});const iv=ef('A200');cf.push({l:'Purchase of property, plant & equipment',v:iv});cf.push({t:'t',l:'Net cash from investing activities',v:iv});
+ cf.push({t:'h',l:'Financing activities'});const fn=['L200','E100','E110'].map(c=>{const v=ef(c);cf.push({l:nm(c)+' (net)',v});return v}).reduce((x,y)=>x+y,0);cf.push({t:'t',l:'Net cash from financing activities',v:fn});
+ const net=op+iv+fn,oc=B('A100',pre),cc=V('A100');cf.push({t:'t',l:'Net change in cash',v:net});cf.push({l:'Opening cash',v:oc});cf.push({t:'t',l:'Closing cash',v:oc+net});
+ const d=oc+net-cc;cf.push({t:'c',l:'Check: closing cash agrees to balance sheet',v:d,ok:Math.abs(d)<.005});r.cf=cf;return r}
+
+/* ---------- rendering ---------- */
+const rowsH=rs=>'<table>'+rs.map(r=>r.t==='h'?`<tr class="h"><td colspan="2">${esc(r.l)}</td></tr>`:r.t==='c'?`<tr class="t ${r.ok?'':'fl'}"><td>${esc(r.l)}</td><td class="n">${r.ok?'<span style="color:var(--ok)">✓ Balanced</span>':'⚠ '+money(r.v)}</td></tr>`:`<tr class="${r.t||''} ${r.fl?'fl':''}"><td>${r.fl?'⚠ ':''}${esc(r.l)}</td><td class="n">${money(r.v)}</td></tr>`).join('')+'</table>';
+function renderAll(){
+ const f=flags(S.entries);$('#pill').className='pill'+(f.length?' bad':'');$('#pill').textContent=f.length?`⚠ ${f.length} issue${f.length>1?'s':''} flagged`:'✓ Books balanced · no issues';
+ $('#flags').innerHTML=f.length?`<div class="msg err"><b>Flagged:</b><ul>${f.slice(0,8).map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>`:'';
+ $('#fmt').value=S.fmt;
+ const rows=[...S.entries].sort((a,b)=>b.id-a.id).map(e=>e.lines.map((l,i)=>`<tr><td>${i?'':'#'+esc(e.id)}</td><td>${i?'':esc(e.date)}</td><td>${i?'':esc(e.type)}</td><td class="mono">${esc(l[0])}</td><td>${esc(CAT[l[0]]?nm(l[0]):'?')}</td><td class="n">${money(+l[1]||0)}</td></tr>`).join('')).join('');
+ $('#db').innerHTML=S.entries.length?`<table><tr><th>Entry</th><th>Date</th><th>Type</th><th>Code</th><th>Category</th><th class="n">Amount</th></tr>${rows}</table>`:'<p class="mut">No entries yet. Record one, or load sample data in Setup.</p>';
+ const pr=per();$('#from').value=pr.from;$('#to').value=pr.to;const m=model();
+ $('#rp').innerHTML=`<div class="card"><h2>Balance Sheet <span class="mut" style="font:400 13px 'IBM Plex Sans'">as at ${esc(pr.to)}</span></h2><div class="sc">${rowsH(m.bs)}</div></div><div class="card"><h2>Income Statement <span class="mut" style="font:400 13px 'IBM Plex Sans'">${esc(pr.from)} to ${esc(pr.to)}</span></h2><div class="sc">${rowsH(m.is)}</div></div><div class="card"><h2>Cash Flow Statement <span class="mut" style="font:400 13px 'IBM Plex Sans'">indirect method</span></h2><div class="sc">${rowsH(m.cf)}</div></div>`;
+ $('#su').innerHTML='<table><tr><th>Code</th><th>Name</th><th>Active</th></tr>'+CATS.map(c=>`<tr><td class="mono">${c[0]}</td><td><input value="${esc(nm(c[0]))}" onchange="S.names['${c[0]}']=this.value.trim()||'${c[0]}';save();renderAll()"></td><td><input type="checkbox" style="width:auto" ${S.off[c[0]]?'':'checked'} onchange="S.off['${c[0]}']=!this.checked;save();fields0()"></td></tr>`).join('')+'</table>';
+}
+function show(id){document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===id))}
+$('#nav').innerHTML=[['in','Inputs'],['db','Database'],['rp','Report'],['su','Setup']].map(x=>`<button data-t="${x[0]}" onclick="show('${x[0]}')">${x[1]}</button>`).join('');
+function per2(){S.from=$('#from').value;S.to=$('#to').value;save();renderAll()}
+
+/* ---------- form ---------- */
+function msg(t,k){$('#m').innerHTML=t?`<div class="msg ${k}">${t}</div>`:''}
+function fields0(){const v=$('#ty').value;$('#ty').innerHTML='<option value="">Select transaction type…</option>'+Object.values(TY).map(t=>`<option value="${t.k}">${esc(t.l)}</option>`).join('');$('#ty').value=v;fields(true)}
+function fields(keep){const t=TY[$('#ty').value];if(!keep)msg('');$('#fld').innerHTML=t?t.f.map(f=>f.sel?`<label>${f.l}<select id="f_${f.id}" oninput="prev()">${opts(f.sel)}</select></label>`:`<label>${f.l} (₹)<input id="f_${f.id}" type="number" min="0" step="any" inputmode="decimal" placeholder="0" oninput="prev()"></label>`).join(''):'<p class="mut">Choose a transaction type to begin.</p>';prev()}
+function read(){const t=TY[$('#ty').value];if(!t)return{err:'Please select a transaction type.'};const date=$('#dt').value;if(!isD(date))return{err:'Please enter a valid date.'};const v={};
+ for(const f of t.f){const el=$('#f_'+f.id);if(f.sel){if(!el.value)return{err:'Please select a category.'};v[f.id]=el.value}else{const n=el.value===''?0:Number(el.value);if(!isFinite(n)||n<0)return{err:`${f.l} must be a positive number.`};v[f.id]=n}}
+ const nums=t.f.filter(f=>!f.sel).map(f=>v[f.id]);if(!nums.some(n=>n>0))return{err:'Please enter an amount greater than zero.'};
+ return{t,v,date,lines:t.p(v).filter(l=>Math.abs(l[1])>0)}}
+function prev(){const r=read();const el=$('#pv');if(r.err){el.innerHTML='';return}
+ const old=new Set(flags(S.entries)),nw=flags(S.entries.concat([{id:'new',date:r.date,lines:r.lines}])).filter(x=>!old.has(x));
+ el.innerHTML=`<div class="card" style="background:var(--bg)"><b>This will post:</b><table>${r.lines.map(l=>`<tr><td class="mono">${l[0]}</td><td>${esc(nm(l[0]))}</td><td>${l[1]>0?'Debit':'Credit'}</td><td class="n">${money(Math.abs(l[1]))}</td></tr>`).join('')}</table>${nw.length?`<div class="msg warn" style="margin:10px 0 0">⚠ Warning: ${nw.map(esc).join(' ')} You can still record it; it will be flagged.</div>`:''}</div>`}
+function record(){const r=read();if(r.err){msg('⚠ '+esc(r.err),'err');return}
+ const id=S.entries.reduce((m,e)=>Math.max(m,+e.id||0),0)+1;S.entries.push({id,date:r.date,type:r.t.l,lines:r.lines});save();
+ $('#ty').value='';$('#dt').value=today();fields0();msg(`✔ Recorded as entry #${id}: ${esc(r.t.l)} (${r.lines.length} lines posted). The form is cleared for the next entry.`,'ok');renderAll()}
+function undo(){if(!S.entries.length){msg('Nothing to undo.','warn');return}const id=S.entries.reduce((m,e)=>Math.max(m,+e.id||0),0);const e=S.entries.find(x=>x.id==id);S.entries=S.entries.filter(x=>x.id!=id);save();msg(`↩ Undid entry #${id} (${esc(e.type)}), including all its linked lines.`,'ok');renderAll()}
+function two(b,label,fn){if(b.dataset.arm){clearTimeout(b._t);b.textContent=b.dataset.lbl;delete b.dataset.arm;fn();return}b.dataset.lbl=b.textContent;b.dataset.arm=1;b.textContent='Click again to confirm: '+label;b._t=setTimeout(()=>{b.textContent=b.dataset.lbl;delete b.dataset.arm},4000)}
+function resetAll(){S=def();save();renderAll();msg('All data erased.','ok');show('in')}
+function loadSample(){S.entries=[];S.from=S.to='';let n=0;const add=(d,k,v)=>{const t=TY[k];S.entries.push({id:++n,date:d,type:t.l,lines:t.p(v).filter(l=>l[1])})};
+ add('2026-04-01','open',{cat:'A100',a:200000});add('2026-04-01','open',{cat:'A120',a:50000});
+ add('2026-04-05','rmc',{a:110000});add('2026-04-10','pr',{a:15000});add('2026-04-15','prod',{a:120000});add('2026-04-20','sale',{cash:100000,cr:140000,cogs:105000});
+ save();renderAll();msg('Sample data loaded: assumed opening balances (Cash ₹2,00,000, Raw Materials ₹50,000) plus your four transactions.','ok');show('in')}
+
+/* ---------- Excel backup ---------- */
+async function exportX(){if(!window.XLSX){msg('Excel library could not load.','err');show('in');return}
+ const db=[['Entry ID','Date','Type','Code','Category','Amount (Dr +, Cr -)']];S.entries.forEach(e=>e.lines.forEach(l=>db.push([e.id,e.date,e.type,l[0],nm(l[0]),+l[1]])));
+ const m=model(),rp=[['Item','Amount']];[['BALANCE SHEET',m.bs],['INCOME STATEMENT',m.is],['CASH FLOW (indirect)',m.cf]].forEach(([h,rs])=>{rp.push([]);rp.push([h]);rs.forEach(r=>rp.push(r.t==='h'?[r.l]:[r.l,Math.round(r.v*100)/100]))});
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(db),'Database');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rp),'Report');
+ const arr=XLSX.write(wb,{type:'array',bookType:'xlsx'});
+ try{const u=URL.createObjectURL(new Blob([arr],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=u;a.download='ledger-pilot-backup.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(e){alert_('Download failed.')}}
+function alert_(t){$('#db').insertAdjacentHTML('afterbegin',`<div class="msg warn">${esc(t)}</div>`)}
+async function importX(inp){const f=inp.files[0];inp.value='';if(!f||!window.XLSX)return;
+ try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const ws=wb.Sheets['Database'];if(!ws)throw 0;const rows=XLSX.utils.sheet_to_json(ws,{header:1}).slice(1).filter(r=>r.length);const map={};
+  rows.forEach(r=>{const id=r[0];(map[id]=map[id]||{id:isFinite(+id)?+id:id,date:String(r[1]??''),type:String(r[2]??''),lines:[]}).lines.push([String(r[3]??''),r[5]===''||r[5]==null?NaN:+r[5]])});
+  S.entries=Object.values(map);save();renderAll();alert_(`Imported ${S.entries.length} entries.`)}catch(e){alert_('That file could not be read. Use a file exported from this app (sheet named “Database”).')}}
+
+$('#dt').value=today();fields0();renderAll();show('in');
+</script></body></html>
